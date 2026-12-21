@@ -617,10 +617,44 @@
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.dataset.i18n;
         if (dict[key]) el.textContent = dict[key];
-      });
+
+    
+    });
       document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
     }
 
+async function submitEarthquakeReport(e) {
+  e.preventDefault();
+  const payload = {
+    action: "report",
+    comment: document.getElementById("report-note").value.trim(),
+    region: document.getElementById("report-region").value,
+    intensity: document.getElementById("report-intensity").value,
+    buildingHeight: document.getElementById("report-height").value || "outside",
+    consent: document.getElementById("report-consent").checked,
+    initData: tg?.initData || "",
+    user: tg?.initDataUnsafe?.user || null
+  };
+
+  if (!payload.comment || !payload.region || !payload.intensity || !payload.consent) return;
+
+  const res = await fetch(API_BASE, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    alert(data.error || "Failed to send report.");
+    return;
+  }
+
+  e.target.reset();
+  document.getElementById("report-char-count").textContent = "256";
+  switchScreen("reports");
+  await loadLiveData();
+}
+    
     // Set default labels for icon tabs on load
     document.querySelector('[data-screen="reports"] .label').textContent = "Reports";
     document.querySelector('[data-screen="safety"] .label').textContent = "Safety";
