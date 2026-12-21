@@ -1,0 +1,53 @@
+const API_BASE = "https://YOUR_RELAY_URL"; // Apps Script /exec or Worker URL
+
+async function loadLiveData() {
+  try {
+    const [qRes, cRes] = await Promise.all([
+      fetch(`${API_BASE}?action=feed`),
+      fetch(`${API_BASE}?action=comments`)
+    ]);
+    const qData = await qRes.json();
+    const cData = await cRes.json();
+    if (Array.isArray(qData.items) && qData.items.length) {
+      QUAKES.length = 0;
+      QUAKES.push(...qData.items);
+      renderQuakes();
+    }
+    if (Array.isArray(cData.comments)) {
+      COMMENTS.length = 0;
+      COMMENTS.push(...cData.comments);
+      renderComments();
+    }
+  } catch (err) {
+    console.warn("Live fetch failed, keeping fallback list:", err);
+  }
+}
+
+async function postComment(e) {
+  e.preventDefault();
+  if (!document.getElementById("consent-check").checked) {
+    alert("Please acknowledge the Terms & Privacy Policy first.");
+    return;
+  }
+  const input = document.getElementById("comment-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const res = await fetch(`${API_BASE}?action=comment`, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids extra preflight on Apps Script
+    body: JSON.stringify({
+      text,
+      consent: true,
+      initData: tg?.initData || "",
+      user: tg?.initDataUnsafe?.user || null
+    })
+  });
+  const data = await res.json();
+  if (!data.ok) {
+    alert(data.error || "Could not post comment.");
+    return;
+  }
+  input.value = "";
+  await loadLiveData();
+}
