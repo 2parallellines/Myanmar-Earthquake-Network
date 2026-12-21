@@ -4,8 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Myanmar Earthquake Report</title>
+  <!-- Telegram Mini App SDK (provides user info & WebView controls) -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    /* =====================================================
+       1. THEME & FONT SCALE VARIABLES
+       ===================================================== */
     :root {
       --bg: #d9dde2;
       --surface: #e9edf2;
@@ -37,15 +41,18 @@
     [data-font="md"] { --font-scale: 1; }
     [data-font="lg"] { --font-scale: 1.15; }
 
+    /* =====================================================
+       2. BASE LAYOUT
+       ===================================================== */
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Noto Sans Myanmar", sans-serif;
+      font-family: system-ui, -apple-system, "Noto Sans Myanmar", "Padauk", sans-serif;
       background: var(--bg);
       color: var(--text);
       font-size: calc(15px * var(--font-scale));
-      line-height: 1.45;
+      line-height: 1.5; /* Extra room for Myanmar script ascenders/descenders */
     }
 
     .app {
@@ -55,7 +62,9 @@
       padding: 12px 14px 32px;
     }
 
-    /* 4-Tab Top Bar */
+    /* =====================================================
+       3. TOP 4-TAB NAVIGATION BAR
+       ===================================================== */
     .nav-bar {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -86,9 +95,7 @@
       font-weight: 600;
     }
 
-    .nav-btn.active {
-      background: var(--pill-active);
-    }
+    .nav-btn.active { background: var(--pill-active); }
 
     .nav-btn svg {
       width: 22px;
@@ -98,6 +105,7 @@
       stroke-width: 1.8;
     }
 
+    /* Only the currently active screen is shown */
     .screen { display: none; }
     .screen.active { display: block; }
 
@@ -105,7 +113,9 @@
     h1 { font-size: calc(24px * var(--font-scale)); font-weight: 500; }
     h2 { font-size: calc(20px * var(--font-scale)); font-weight: 500; }
 
-    /* Earthquakes Feed */
+    /* =====================================================
+       4. EARTHQUAKES FEED & MAGNITUDE BADGES
+       ===================================================== */
     .quake-row {
       display: flex;
       align-items: center;
@@ -140,6 +150,7 @@
       overflow: hidden;
     }
 
+    /* Corner warning triangle for stronger quakes (>= 5.2) */
     .mag-flag {
       position: absolute;
       top: 0;
@@ -155,17 +166,19 @@
     .mag-high { background: #ffae42; }
     .mag-severe { background: #ff6a1a; }
 
-    /* Detail View */
+    /* =====================================================
+       5. DETAIL VIEW
+       ===================================================== */
     .back-btn {
-      width: 56px;
-      height: 56px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       border: 0;
       background: var(--card);
       color: var(--text);
-      font-size: 24px;
+      font-size: 22px;
       cursor: pointer;
-      margin-bottom: 12px;
+      flex-shrink: 0;
     }
 
     .detail-header {
@@ -173,7 +186,7 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
-      margin-bottom: 14px;
+      margin: 12px 0 14px;
     }
 
     .detail-badge {
@@ -200,7 +213,22 @@
       gap: 8px;
     }
 
-    /* Global Reports (Discord-style) */
+    /* =====================================================
+       6. GLOBAL REPORTS (DISCORD-STYLE FEED)
+       ===================================================== */
+    .report-cta-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      background: #7fb2e5;
+      color: #0f172a;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .comment-composer {
       display: flex;
       align-items: center;
@@ -252,7 +280,9 @@
       font-size: calc(12px * var(--font-scale));
     }
 
-    /* Safety Sub-Toggle */
+    /* =====================================================
+       7. SAFETY SUB-TOGGLE & MENU CONTROLS
+       ===================================================== */
     .sub-toggle {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -287,7 +317,6 @@
       margin: 12px 0 18px;
     }
 
-    /* Menu Controls */
     .seg-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -320,10 +349,19 @@
       border: 1px solid var(--border);
       font-size: calc(12.5px * var(--font-scale));
     }
+
+    .field-label {
+      display: block;
+      color: var(--text);
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: calc(13px * var(--font-scale));
+    }
   </style>
 </head>
 <body>
   <div class="app">
+    <!-- TOP NAVIGATION BAR -->
     <nav class="nav-bar" aria-label="Main navigation">
       <button class="nav-btn active" data-screen="earthquakes" onclick="switchScreen('earthquakes')">
         <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zm0 6v5m0 4h.01"/></svg>
@@ -331,27 +369,27 @@
       </button>
       <button class="nav-btn" data-screen="reports" onclick="switchScreen('reports')">
         <svg viewBox="0 0 24 24"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
-        <span class="label"></span>
+        <span class="label" data-i18n="tab_reports">Reports</span>
       </button>
       <button class="nav-btn" data-screen="safety" onclick="switchScreen('safety')">
         <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3zm-2.5 9 2 2 3.5-4"/></svg>
-        <span class="label"></span>
+        <span class="label" data-i18n="tab_safety">Safety</span>
       </button>
       <button class="nav-btn" data-screen="menu" onclick="switchScreen('menu')">
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        <span class="label"></span>
+        <span class="label" data-i18n="tab_menu">Menu</span>
       </button>
     </nav>
 
-    <!-- 1. Latest Earthquakes -->
+    <!-- SCREEN 1: Latest Earthquakes -->
     <section id="screen-earthquakes" class="screen active">
       <h1 data-i18n="latest_eq">Latest earthquakes</h1>
       <div id="quake-list"></div>
     </section>
 
-    <!-- 2. Earthquake Details -->
+    <!-- SCREEN 2: Earthquake Details -->
     <section id="screen-detail" class="screen">
-      <button class="back-btn" onclick="switchScreen('earthquakes')" aria-label="Back">←</button>
+      <button class="back-btn" type="button" onclick="switchScreen('earthquakes')" aria-label="Back">←</button>
       <div class="detail-header">
         <div>
           <h2 id="detail-place">South of Yangon, Myanmar</h2>
@@ -359,17 +397,25 @@
         </div>
         <div id="detail-badge" class="mag-badge detail-badge">5.3<span class="mag-flag"></span></div>
       </div>
-      <div id="detail-map" class="map-placeholder">Map preview placeholder (connect tile/API later)</div>
+      <div id="detail-map" class="map-placeholder" data-i18n="map_placeholder">Map preview placeholder (connect tile/API later)</div>
       <ul class="detail-list" id="detail-meta"></ul>
     </section>
 
-    <!-- 3. Global Reports (Discord-style) -->
+    <!-- SCREEN 3: Global Reports (Discord-style feed) -->
     <section id="screen-reports" class="screen">
+      <!-- Opens Screen 6 (structured earthquake report form) -->
+      <button type="button" class="report-cta-btn" onclick="switchScreen('report-form')" data-i18n="btn_open_report">
+        + Report an earthquake
+      </button>
+
+      <!-- Quick global comment input -->
       <form class="comment-composer" onsubmit="postComment(event)">
         <div class="avatar"></div>
-        <input id="comment-input" class="comment-input" type="text" placeholder="Add a comment..." required />
+        <input id="comment-input" class="comment-input" type="text" data-i18n-placeholder="comment_placeholder" placeholder="Add a comment..." required />
       </form>
+
       <div id="comments-list"></div>
+
       <div class="consent-box">
         <label style="display:flex;gap:8px;align-items:flex-start;">
           <input id="consent-check" type="checkbox" checked />
@@ -378,24 +424,26 @@
       </div>
     </section>
 
-    <!-- 4. Safety Guide -->
+    <!-- SCREEN 4: Safety Guide -->
     <section id="screen-safety" class="screen">
       <div class="sub-toggle">
-        <button id="sub-kit-btn" class="sub-btn active" onclick="switchSafety('kit')">Your safety</button>
-        <button id="sub-phones-btn" class="sub-btn" onclick="switchSafety('phones')">✱ Emergency phones</button>
+        <button id="sub-kit-btn" class="sub-btn active" type="button" onclick="switchSafety('kit')" data-i18n="safety_kit_tab">Your safety</button>
+        <button id="sub-phones-btn" class="sub-btn" type="button" onclick="switchSafety('phones')" data-i18n="safety_phones_tab">✱ Emergency phones</button>
       </div>
+
       <div id="safety-kit">
-        <p>An earthquake-ready kit should cover at least 3 days (72 hours) of water, non-perishable food, light, medical supplies, and grab-and-go essentials for everyone in your household.</p>
-        <h3>Core Home Kit Checklist</h3>
+        <p data-i18n="kit_intro">An earthquake-ready kit should cover at least 3 days (72 hours) of water, non-perishable food, light, medical supplies, and grab-and-go essentials for everyone in your household.</p>
+        <h3 data-i18n="kit_heading">Core Home Kit Checklist</h3>
         <ul>
-          <li><strong>Water:</strong> About 1 gallon (roughly 3.8–4 liters) per person per day for drinking and basic hygiene, plus extra for pets.</li>
-          <li><strong>Food &amp; prep:</strong> Ready-to-eat or non-perishable food, manual can opener, and a small camping stove or fuel only if used safely outdoors.</li>
-          <li><strong>Light &amp; comms:</strong> Flashlight or headlamp, extra/lithium batteries, battery-powered or hand-crank radio, whistle, and power banks/cables.</li>
-          <li><strong>Medical &amp; protection:</strong> First-aid kit, 3–7+ days of prescription meds, pain relievers, N95/dust masks, sturdy work gloves, eye wash/spare glasses, and hard-soled shoes.</li>
+          <li data-i18n="kit_water"><strong>Water:</strong> About 1 gallon (roughly 3.8–4 liters) per person per day for drinking and basic hygiene, plus extra for pets.</li>
+          <li data-i18n="kit_food"><strong>Food &amp; prep:</strong> Ready-to-eat or non-perishable food, manual can opener, and a small camping stove or fuel only if used safely outdoors.</li>
+          <li data-i18n="kit_light"><strong>Light &amp; comms:</strong> Flashlight or headlamp, extra/lithium batteries, battery-powered or hand-crank radio, whistle, and power banks/cables.</li>
+          <li data-i18n="kit_med"><strong>Medical &amp; protection:</strong> First-aid kit, 3–7+ days of prescription meds, pain relievers, N95/dust masks, sturdy work gloves, eye wash/spare glasses, and hard-soled shoes.</li>
         </ul>
       </div>
+
       <div id="safety-phones" style="display:none;">
-        <div class="phone-hero">191 for fire, 192 for ambulance</div>
+        <div class="phone-hero" data-i18n="phones_hero">191 for fire, 192 for ambulance</div>
         <h3>Yangon</h3>
         <p>Dagon fire force: 09-123456<br>Dagon rescue force: 09-123456<br>Mayangone fire force: 09-123456<br>Insein fire and rescue force: 09-123456</p>
         <h3>Mandalay</h3>
@@ -403,101 +451,117 @@
       </div>
     </section>
 
-    <!-- 5. Menu -->
+    <!-- SCREEN 5: Menu (Settings) -->
     <section id="screen-menu" class="screen">
-      <h2>Accessibility</h2>
-      <p class="quake-meta">Font and element size</p>
+      <h2 data-i18n="menu_access">Accessibility</h2>
+      <p class="quake-meta" data-i18n="menu_font">Font and element size</p>
       <div class="seg-row">
-        <button class="seg-btn" data-font="sm" onclick="setFont('sm')" style="font-size:14px">A</button>
-        <button class="seg-btn active" data-font="md" onclick="setFont('md')" style="font-size:19px">A</button>
-        <button class="seg-btn" data-font="lg" onclick="setFont('lg')" style="font-size:25px">A</button>
+        <button class="seg-btn" type="button" data-font="sm" onclick="setFont('sm')" style="font-size:14px">A</button>
+        <button class="seg-btn active" type="button" data-font="md" onclick="setFont('md')" style="font-size:19px">A</button>
+        <button class="seg-btn" type="button" data-font="lg" onclick="setFont('lg')" style="font-size:25px">A</button>
       </div>
-      <h2>Background</h2>
+
+      <h2 data-i18n="menu_bg">Background</h2>
       <div class="seg-row two">
-        <button class="seg-btn active" data-theme="light" onclick="setTheme('light')">Light</button>
-        <button class="seg-btn" data-theme="dark" onclick="setTheme('dark')">Dark</button>
+        <button class="seg-btn active" type="button" data-theme="light" onclick="setTheme('light')" data-i18n="theme_light">Light</button>
+        <button class="seg-btn" type="button" data-theme="dark" onclick="setTheme('dark')" data-i18n="theme_dark">Dark</button>
       </div>
-      <h2>Language</h2>
+
+      <h2 data-i18n="menu_lang">Language</h2>
       <div class="seg-row two">
-        <button class="seg-btn active" data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
-        <button class="seg-btn" data-lang="my" onclick="setLang('my')">🇲🇲 မြန်မာစာ</button>
+        <button class="seg-btn active" type="button" data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
+        <button class="seg-btn" type="button" data-lang="my" onclick="setLang('my')">🇲🇲 မြန်မာစာ</button>
       </div>
     </section>
-  </div>
+
+    <!-- SCREEN 6: Structured Earthquake Report Form (inside .app!) -->
     <section id="screen-report-form" class="screen">
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
-    <button class="back-btn" type="button" onclick="switchScreen('reports')" aria-label="Back">←</button>
-    <h2 style="margin:0;">Report an earthquake</h2>
-  </div>
-  <div class="quake-meta" style="margin-bottom:14px;">*Indicates a required field</div>
-
-  <form id="quake-report-form" onsubmit="submitEarthquakeReport(event)">
-    <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;">
-      <div class="avatar"></div>
-      <div style="flex:1;background:var(--card);border-radius:18px;padding:12px 14px;">
-        <label for="report-note" style="display:block;font-weight:600;">
-          Add a comment... <span style="color:var(--danger);">*</span>
-        </label>
-        <div class="quake-meta" style="margin-bottom:8px;">Don’t add addresses or names</div>
-        <textarea id="report-note" maxlength="256" rows="4" required
-          style="width:100%;border:0;background:transparent;color:var(--text);font:inherit;resize:vertical;"
-          oninput="document.getElementById('report-char-count').textContent = 256 - this.value.length"></textarea>
-        <div id="report-char-count" class="quake-meta" style="text-align:right;">256</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
+        <button class="back-btn" type="button" onclick="switchScreen('reports')" aria-label="Back">←</button>
+        <h2 style="margin:0;" data-i18n="report_title">Report an earthquake</h2>
       </div>
-    </div>
+      <div class="quake-meta" style="margin-bottom:14px;" data-i18n="report_required_note">*Indicates a required field</div>
 
-    <!--6. Reporting -->
-    <label class="quake-meta" for="report-region" style="display:block;color:var(--text);font-weight:600;margin-bottom:6px;">
-      Your region <span style="color:var(--danger);">*</span>
-    </label>
-    <select id="report-region" required class="comment-input" style="width:100%;margin-bottom:14px;">
-      <option value="">Please select your region...</option>
-      <option value="Yangon">Yangon</option>
-      <option value="Mandalay">Mandalay</option>
-      <option value="Sagaing">Sagaing</option>
-      <option value="Shan">Shan</option>
-      <option value="Bago">Bago</option>
-      <option value="Ayeyarwady">Ayeyarwady</option>
-      <option value="Nay Pyi Taw">Nay Pyi Taw</option>
-    </select>
+      <form id="quake-report-form" onsubmit="submitEarthquakeReport(event)">
+        <!-- Free-text note box with 256-char live counter -->
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;">
+          <div class="avatar"></div>
+          <div style="flex:1;background:var(--card);border-radius:18px;padding:12px 14px;">
+            <label for="report-note" style="display:block;font-weight:600;">
+              <span data-i18n="report_comment_label">Add a comment...</span> <span style="color:var(--danger);">*</span>
+            </label>
+            <div class="quake-meta" style="margin-bottom:8px;" data-i18n="report_privacy_hint">Don’t add addresses or names</div>
+            <textarea id="report-note" maxlength="256" rows="4" required
+              style="width:100%;border:0;background:transparent;color:var(--text);font:inherit;resize:vertical;"
+              oninput="document.getElementById('report-char-count').textContent = 256 - this.value.length"></textarea>
+            <div id="report-char-count" class="quake-meta" style="text-align:right;">256</div>
+          </div>
+        </div>
 
-    <label class="quake-meta" for="report-intensity" style="display:block;color:var(--text);font-weight:600;margin-bottom:6px;">
-      Intensity you felt <span style="color:var(--danger);">*</span>
-    </label>
-    <select id="report-intensity" required class="comment-input" style="width:100%;margin-bottom:14px;">
-      <option value="">Please select intensity...</option>
-      <option value="Level 1">Weak</option>
-      <option value="Level 2">Light to Moderate</option>
-      <option value="Level 3">Strong</option>
-      <option value="Level 4">Destructive</option>
-    </select>
+        <!-- Region selector -->
+        <label class="field-label" for="report-region">
+          <span data-i18n="report_region_label">Your region</span> <span style="color:var(--danger);">*</span>
+        </label>
+        <select id="report-region" required class="comment-input" style="width:100%;margin-bottom:14px;">
+          <option value="" data-i18n="report_region_opt">Please select your region...</option>
+          <option value="Yangon">Yangon</option>
+          <option value="Mandalay">Mandalay</option>
+          <option value="Sagaing">Sagaing</option>
+          <option value="Shan">Shan</option>
+          <option value="Bago">Bago</option>
+          <option value="Ayeyarwady">Ayeyarwady</option>
+          <option value="Nay Pyi Taw">Nay Pyi Taw</option>
+        </select>
 
-    <label class="quake-meta" for="report-height" style="display:block;color:var(--text);font-weight:600;margin-bottom:6px;">
-      Your building height
-    </label>
-    <select id="report-height" class="comment-input" style="width:100%;margin-bottom:14px;">
-      <option value="">Please select... (Leave blank if outside)</option>
-      <option value="Outside">Outside / Ground</option>
-      <option value="1-3 Floors">1–3 stories</option>
-      <option value="4-8 Floors">4–8 stories</option>
-      <option value="9+ Floors">9+ stories</option>
-    </select>
+        <!-- Felt intensity selector -->
+        <label class="field-label" for="report-intensity">
+          <span data-i18n="report_intensity_label">Intensity you felt</span> <span style="color:var(--danger);">*</span>
+        </label>
+        <select id="report-intensity" required class="comment-input" style="width:100%;margin-bottom:14px;">
+          <option value="" data-i18n="report_intensity_opt">Please select intensity...</option>
+          <option value="Level 1" data-i18n="int_weak">Weak</option>
+          <option value="Level 2" data-i18n="int_mod">Light to Moderate</option>
+          <option value="Level 3" data-i18n="int_strong">Strong</option>
+          <option value="Level 4" data-i18n="int_destructive">Destructive</option>
+        </select>
 
-    <div class="consent-box" style="margin-bottom:16px;">
-      <label style="display:flex;gap:8px;align-items:flex-start;">
-        <input id="report-consent" type="checkbox" required />
-        <span>I agree to the Telegram bot policy and the terms of Myanmar Earthquake Report bot <span style="color:var(--danger);">*</span></span>
-      </label>
-    </div>
+        <!-- Optional building height selector -->
+        <label class="field-label" for="report-height" data-i18n="report_height_label">Your building height</label>
+        <select id="report-height" class="comment-input" style="width:100%;margin-bottom:14px;">
+          <option value="" data-i18n="report_height_opt">Please select... (Leave blank if outside)</option>
+          <option value="Outside" data-i18n="h_outside">Outside / Ground</option>
+          <option value="1-3 Floors" data-i18n="h_1_3">1–3 stories</option>
+          <option value="4-8 Floors" data-i18n="h_4_8">4–8 stories</option>
+          <option value="9+ Floors" data-i18n="h_9_plus">9+ stories</option>
+        </select>
 
-    <button type="submit" class="seg-btn active" style="width:100%;padding:15px;font-size:17px;">Send</button>
-  </form>
-</section>
-  
+        <!-- Mandatory consent checkbox -->
+        <div class="consent-box" style="margin-bottom:16px;">
+          <label style="display:flex;gap:8px;align-items:flex-start;">
+            <input id="report-consent" type="checkbox" required />
+            <span><span data-i18n="report_consent">I agree to the Telegram bot policy and the terms of Myanmar Earthquake Report bot</span> <span style="color:var(--danger);">*</span></span>
+          </label>
+        </div>
+
+        <button type="submit" class="seg-btn active" style="width:100%;padding:15px;font-size:17px;" data-i18n="btn_send">Send</button>
+      </form>
+    </section>
+  </div> <!-- End .app -->
+
   <script>
+    /* =====================================================
+       CONFIGURATION
+       Replace with your live Apps Script /exec or Cloudflare Worker URL
+       ===================================================== */
+    const API_BASE = "https://YOUR_RELAY_URL";
+
+    // Initialize Telegram Mini App if opened inside Telegram
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
+    /* =====================================================
+       FALLBACK DATA (used until live backend responds)
+       ===================================================== */
     const QUAKES = [
       { place: "Offshore Yangon, Myanmar", mag: 3.4, depth: "15km", pop: "7.1m", reports: 4, time: "15/12/2026 23:25:00", agency: "Placeholder Feed", cities: "Yangon, Thanlyin" },
       { place: "Taunggyi, Myanmar", mag: 4.7, depth: "30km", pop: "1.5m", reports: 5, time: "15/12/2026 23:25:00", agency: "Placeholder Feed", cities: "Taunggyi, Nyaungshwe" },
@@ -514,11 +578,61 @@
       { name: "Mandalay thar", time: "04:04", text: "That was soo scary!! Stay safe people!" }
     ];
 
+    /* =====================================================
+       BILINGUAL DICTIONARY (English / မြန်မာစာ)
+       ===================================================== */
     const I18N = {
-      en: { tab_eq: "Earthquakes", latest_eq: "Latest earthquakes", consent: "I agree to the Terms of Service (including Telegram's Terms) and Privacy Policy, and consent to using my rough location, report/comment content, and Telegram profile info as described." },
-      my: { tab_eq: "ငလျင်များ", latest_eq: "နောက်ဆုံးရ ငလျင်သတင်းများ", consent: "Telegram စည်းကမ်းချက်များအပါအဝင် ဝန်ဆောင်မှုစည်းမျဉ်းနှင့် ကိုယ်ရေးအချက်အလက်မူဝါဒကို သဘောတူပြီး ခန့်မှန်းတည်နေရာ၊ သတင်းပို့ချက်/မှတ်ချက်နှင့် Telegram ပရိုဖိုင်အချက်အလက် အသုံးပြုမှုကို ခွင့်ပြုပါသည်။" }
+      en: {
+        tab_eq: "Earthquakes", tab_reports: "Reports", tab_safety: "Safety", tab_menu: "Menu",
+        latest_eq: "Latest earthquakes",
+        map_placeholder: "Map preview placeholder (connect tile/API later)",
+        btn_open_report: "+ Report an earthquake",
+        comment_placeholder: "Add a comment...",
+        consent: "I agree to the Terms of Service (including Telegram's Terms) and Privacy Policy, and consent to using my rough location, report/comment content, and Telegram profile info as described.",
+        safety_kit_tab: "Your safety", safety_phones_tab: "✱ Emergency phones",
+        kit_intro: "An earthquake-ready kit should cover at least 3 days (72 hours) of water, non-perishable food, light, medical supplies, and grab-and-go essentials for everyone in your household.",
+        kit_heading: "Core Home Kit Checklist",
+        phones_hero: "191 for fire, 192 for ambulance",
+        menu_access: "Accessibility", menu_font: "Font and element size",
+        menu_bg: "Background", theme_light: "Light", theme_dark: "Dark", menu_lang: "Language",
+        report_title: "Report an earthquake", report_required_note: "*Indicates a required field",
+        report_comment_label: "Add a comment...", report_privacy_hint: "Don’t add addresses or names",
+        report_region_label: "Your region", report_region_opt: "Please select your region...",
+        report_intensity_label: "Intensity you felt", report_intensity_opt: "Please select intensity...",
+        int_weak: "Weak", int_mod: "Light to Moderate", int_strong: "Strong", int_destructive: "Destructive",
+        report_height_label: "Your building height", report_height_opt: "Please select... (Leave blank if outside)",
+        h_outside: "Outside / Ground", h_1_3: "1–3 stories", h_4_8: "4–8 stories", h_9_plus: "9+ stories",
+        report_consent: "I agree to the Telegram bot policy and the terms of Myanmar Earthquake Report bot",
+        btn_send: "Send"
+      },
+      my: {
+        tab_eq: "ငလျင်များ", tab_reports: "သတင်းပို့ချက်", tab_safety: "ဘေးကင်းရေး", tab_menu: "မီနူး",
+        latest_eq: "နောက်ဆုံးရ ငလျင်သတင်းများ",
+        map_placeholder: "မြေပုံအစမ်းကြည့်ရှုရန် နေရာ (နောက်ပိုင်းတွင် API ချိတ်ဆက်မည်)",
+        btn_open_report: "+ ငလျင်သတင်းပို့မည်",
+        comment_placeholder: "မှတ်ချက်ရေးရန်...",
+        consent: "Telegram စည်းကမ်းချက်များအပါအဝင် ဝန်ဆောင်မှုစည်းမျဉ်းနှင့် ကိုယ်ရေးအချက်အလက်မူဝါဒကို သဘောတူပြီး ခန့်မှန်းတည်နေရာ၊ သတင်းပို့ချက်/မှတ်ချက်နှင့် Telegram ပရိုဖိုင်အချက်အလက် အသုံးပြုမှုကို ခွင့်ပြုပါသည်။",
+        safety_kit_tab: "သင့်ဘေးကင်းရေး", safety_phones_tab: "✱ အရေးပေါ်ဖုန်းများ",
+        kit_intro: "ငလျင်ဘေးအတွက် အရေးပေါ်အိတ်တွင် အိမ်သားတိုင်းအတွက် အနည်းဆုံး ၃ ရက် (၇၂ နာရီ) စာ သောက်ရေ၊ အစားအစာ၊ မီးအလင်းရောင်၊ ဆေးဝါးနှင့် အရေးကြီးပစ္စည်းများ ပါဝင်သင့်သည်။",
+        kit_heading: "အိမ်သုံး အရေးပေါ်အိတ် စာရင်း",
+        phones_hero: "မီးသတ် ၁၉၁၊ လူနာတင်ယာဉ် ၁၉၂",
+        menu_access: "အသုံးပြုရလွယ်ကူမှု", menu_font: "စာလုံးနှင့် ခလုတ်အရွယ်အစား",
+        menu_bg: "နောက်ခံအရောင်", theme_light: "အလင်း", theme_dark: "အမှောင်", menu_lang: "ဘာသာစကား",
+        report_title: "ငလျင်သတင်းပို့ရန်", report_required_note: "* မဖြစ်မနေ ဖြည့်စွက်ရမည့် နေရာဖြစ်သည်",
+        report_comment_label: "မှတ်ချက်ရေးရန်...", report_privacy_hint: "လိပ်စာနှင့် အမည်များ မထည့်ပါနှင့်",
+        report_region_label: "သင့်ဒေသ / တိုင်း", report_region_opt: "သင့်ဒေသကို ရွေးချယ်ပါ...",
+        report_intensity_label: "ခံစားလိုက်ရသည့် ပြင်းအား", report_intensity_opt: "ပြင်းအားကို ရွေးချယ်ပါ...",
+        int_weak: "အနည်းငယ်လှုပ်", int_mod: "အလယ်အလတ်", int_strong: "ပြင်းထန်", int_destructive: "ပျက်စီးမှုရှိနိုင်",
+        report_height_label: "သင်ရှိနေသည့် အဆောက်အဦအမြင့်", report_height_opt: "ရွေးချယ်ပါ... (အပြင်ရောက်နေပါက ချန်ထားပါ)",
+        h_outside: "အပြင်ဘက် / မြေညီ", h_1_3: "၁–၃ ထပ်", h_4_8: "၄–၈ ထပ်", h_9_plus: "၉ ထပ်နှင့်အထက်",
+        report_consent: "Telegram bot မူဝါဒနှင့် Myanmar Earthquake Report bot စည်းကမ်းချက်များကို သဘောတူပါသည်",
+        btn_send: "ပေးပို့မည်"
+      }
     };
 
+    /* =====================================================
+       UI RENDERING FUNCTIONS
+       ===================================================== */
     function magClass(m) {
       if (m >= 5.8) return "mag-severe";
       if (m >= 5.0) return "mag-high";
@@ -572,23 +686,9 @@
       `).join("");
     }
 
-    function postComment(e) {
-      e.preventDefault();
-      if (!document.getElementById("consent-check").checked) {
-        alert("Please acknowledge the Terms & Privacy Policy first.");
-        return;
-      }
-      const input = document.getElementById("comment-input");
-      const text = input.value.trim();
-      if (!text) return;
-      const user = tg?.initDataUnsafe?.user;
-      const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Telegram User";
-      const now = new Date().toTimeString().slice(0, 5);
-      COMMENTS.unshift({ name, time: now, text });
-      input.value = "";
-      renderComments();
-    }
-
+    /* =====================================================
+       NAVIGATION & SETTINGS
+       ===================================================== */
     function switchScreen(name) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(`screen-${name}`).classList.add("active");
@@ -614,108 +714,133 @@
 
     function setLang(lang) {
       const dict = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang;
+      // Update text content for all [data-i18n] elements
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.dataset.i18n;
         if (dict[key]) el.textContent = dict[key];
-
-    
-    });
+      });
+      // Update input placeholders
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+        const key = el.dataset.i18nPlaceholder;
+        if (dict[key]) el.placeholder = dict[key];
+      });
       document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
     }
 
-async function submitEarthquakeReport(e) {
-  e.preventDefault();
-  const payload = {
-    action: "report",
-    comment: document.getElementById("report-note").value.trim(),
-    region: document.getElementById("report-region").value,
-    intensity: document.getElementById("report-intensity").value,
-    buildingHeight: document.getElementById("report-height").value || "outside",
-    consent: document.getElementById("report-consent").checked,
-    initData: tg?.initData || "",
-    user: tg?.initDataUnsafe?.user || null
-  };
+    /* =====================================================
+       LIVE BACKEND HELPERS (Feed, Comments, Reports)
+       ===================================================== */
+    async function loadLiveData() {
+      if (API_BASE.includes("YOUR_RELAY_URL")) return; // Skip until configured
+      try {
+        const [qRes, cRes] = await Promise.all([
+          fetch(`${API_BASE}?action=feed`),
+          fetch(`${API_BASE}?action=comments`)
+        ]);
+        const qData = await qRes.json();
+        const cData = await cRes.json();
+        if (Array.isArray(qData.items) && qData.items.length) {
+          QUAKES.length = 0;
+          QUAKES.push(...qData.items);
+          renderQuakes();
+        }
+        if (Array.isArray(cData.comments)) {
+          COMMENTS.length = 0;
+          COMMENTS.push(...cData.comments);
+          renderComments();
+        }
+      } catch (err) {
+        console.warn("Live fetch failed, keeping fallback list:", err);
+      }
+    }
 
-  if (!payload.comment || !payload.region || !payload.intensity || !payload.consent) return;
+    async function postComment(e) {
+      e.preventDefault();
+      if (!document.getElementById("consent-check").checked) {
+        alert("Please acknowledge the Terms & Privacy Policy first.");
+        return;
+      }
+      const input = document.getElementById("comment-input");
+      const text = input.value.trim();
+      if (!text) return;
 
-  const res = await fetch(API_BASE, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  if (!data.ok) {
-    alert(data.error || "Failed to send report.");
-    return;
-  }
+      // Fallback local preview if API_BASE isn't set yet
+      if (API_BASE.includes("YOUR_RELAY_URL")) {
+        const user = tg?.initDataUnsafe?.user;
+        const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Telegram User";
+        COMMENTS.unshift({ name, time: new Date().toTimeString().slice(0, 5), text });
+        input.value = "";
+        renderComments();
+        return;
+      }
 
-  e.target.reset();
-  document.getElementById("report-char-count").textContent = "256";
-  switchScreen("reports");
-  await loadLiveData();
-}
-    
-    // Set default labels for icon tabs on load
-    document.querySelector('[data-screen="reports"] .label').textContent = "Reports";
-    document.querySelector('[data-screen="safety"] .label').textContent = "Safety";
-    document.querySelector('[data-screen="menu"] .label').textContent = "Menu";
+      const res = await fetch(`${API_BASE}?action=comment`, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight on Apps Script
+        body: JSON.stringify({
+          text,
+          consent: true,
+          initData: tg?.initData || "",
+          user: tg?.initDataUnsafe?.user || null
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error || "Could not post comment.");
+        return;
+      }
+      input.value = "";
+      await loadLiveData();
+    }
 
+    async function submitEarthquakeReport(e) {
+      e.preventDefault();
+      const payload = {
+        action: "report",
+        comment: document.getElementById("report-note").value.trim(),
+        region: document.getElementById("report-region").value,
+        intensity: document.getElementById("report-intensity").value,
+        buildingHeight: document.getElementById("report-height").value || "Outside",
+        consent: document.getElementById("report-consent").checked,
+        initData: tg?.initData || "",
+        user: tg?.initDataUnsafe?.user || null
+      };
+
+      if (!payload.comment || !payload.region || !payload.intensity || !payload.consent) return;
+
+      // Local preview alert if API_BASE isn't configured yet
+      if (API_BASE.includes("YOUR_RELAY_URL")) {
+        alert("Preview mode: report captured! Connect API_BASE to send it live.");
+        e.target.reset();
+        document.getElementById("report-char-count").textContent = "256";
+        switchScreen("reports");
+        return;
+      }
+
+      const res = await fetch(API_BASE, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error || "Failed to send report.");
+        return;
+      }
+
+      e.target.reset();
+      document.getElementById("report-char-count").textContent = "256";
+      switchScreen("reports");
+      await loadLiveData();
+    }
+
+    /* =====================================================
+       STARTUP
+       ===================================================== */
     renderQuakes();
     renderComments();
+    loadLiveData();
   </script>
 </body>
 </html>
-
-const API_BASE = "https://YOUR_RELAY_URL"; // Apps Script /exec or Worker URL
-
-async function loadLiveData() {
-  try {
-    const [qRes, cRes] = await Promise.all([
-      fetch(`${API_BASE}?action=feed`),
-      fetch(`${API_BASE}?action=comments`)
-    ]);
-    const qData = await qRes.json();
-    const cData = await cRes.json();
-    if (Array.isArray(qData.items) && qData.items.length) {
-      QUAKES.length = 0;
-      QUAKES.push(...qData.items);
-      renderQuakes();
-    }
-    if (Array.isArray(cData.comments)) {
-      COMMENTS.length = 0;
-      COMMENTS.push(...cData.comments);
-      renderComments();
-    }
-  } catch (err) {
-    console.warn("Live fetch failed, keeping fallback list:", err);
-  }
-}
-
-async function postComment(e) {
-  e.preventDefault();
-  if (!document.getElementById("consent-check").checked) {
-    alert("Please acknowledge the Terms & Privacy Policy first.");
-    return;
-  }
-  const input = document.getElementById("comment-input");
-  const text = input.value.trim();
-  if (!text) return;
-
-  const res = await fetch(`${API_BASE}?action=comment`, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids extra preflight on Apps Script
-    body: JSON.stringify({
-      text,
-      consent: true,
-      initData: tg?.initData || "",
-      user: tg?.initDataUnsafe?.user || null
-    })
-  });
-  const data = await res.json();
-  if (!data.ok) {
-    alert(data.error || "Could not post comment.");
-    return;
-  }
-  input.value = "";
-  await loadLiveData();
-}
