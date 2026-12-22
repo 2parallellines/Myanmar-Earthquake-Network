@@ -150,7 +150,7 @@
       overflow: hidden;
     }
 
-    /* Corner warning triangle for stronger quakes (>= 5.2) */
+    /* Corner warning triangle for stronger quakes (>= 5.5) */
     .mag-flag {
       position: absolute;
       top: 0;
@@ -397,19 +397,7 @@
       <button type="button" class="report-cta-btn" onclick="switchScreen('report-form')" data-i18n="btn_open_report">
         + Report an earthquake
       </button>
-
-      <!-- Quick global comment input -->
-      <form class="comment-composer" onsubmit="postComment(event)">
-        <div class="avatar"></div>
-        <input id="comment-input" class="comment-input" type="text" data-i18n-placeholder="comment_placeholder" placeholder="Add a comment..." required />
-      </form>
-
       <div id="comments-list"></div>
-
-      <div class="consent-box">
-        <label style="display:flex;gap:8px;align-items:flex-start;">
-          <input id="consent-check" type="checkbox" checked />
-          <span data-i18n="consent">I agree to the Terms of Service (including Telegram's Terms) and Privacy Policy, and consent to using my rough location, report/comment content, and Telegram profile info as described.</span>
         </label>
       </div>
     </section>
@@ -560,19 +548,11 @@
        FALLBACK DATA (used until live backend responds)
        ===================================================== */
     const QUAKES = [
-      { place: "Offshore Yangon, Myanmar", mag: 3.4, depth: "15km", pop: "7.1m", reports: 4, time: "15/12/2026 23:25:00", agency: "Placeholder Feed", cities: "Yangon, Thanlyin" },
-      { place: "Taunggyi, Myanmar", mag: 4.7, depth: "30km", pop: "1.5m", reports: 5, time: "15/12/2026 23:25:00", agency: "Placeholder Feed", cities: "Taunggyi, Nyaungshwe" },
-      { place: "Mandalay, Myanmar", mag: 5.1, depth: "15km", pop: "6.1m", reports: 4, time: "15/12/2026 22:25:00", agency: "Placeholder Feed", cities: "Mandalay, Amarapura" },
-      { place: "Taunggyi, Myanmar", mag: 5.9, depth: "10km", pop: "4.1m", reports: 16, time: "15/12/2026 20:03:00", agency: "Placeholder Feed", cities: "Taunggyi, Kalaw" },
-      { place: "Taunggyi, Myanmar", mag: 3.2, depth: "15km", pop: "0.8m", reports: 4, time: "15/12/2026 21:45:00", agency: "Placeholder Feed", cities: "Taunggyi" },
-      { place: "Sagaing, Myanmar", mag: 4.5, depth: "10km", pop: "3.1m", reports: 5, time: "15/12/2026 19:57:00", agency: "Placeholder Feed", cities: "Sagaing, Mandalay" }
-    ];
+      { place: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။", mag: 0.0, depth: "0km", pop: "0.0m", time: "00/00/0000 00:00:00", agency: "Offline"}
+      ];
 
     const COMMENTS = [
-      { name: "Amara Aqua", time: "04:12", text: "I thought it was not an earthquake but a thunder until I realised there was no rain" },
-      { name: "Maung Sunset", time: "04:09", text: "I woke up from dogs howling and windows rattling" },
-      { name: "Derrak", time: "04:07", text: "Anyone near Amarapura felt that? Sounded like a truck passing by" },
-      { name: "Mandalay thar", time: "04:04", text: "That was soo scary!! Stay safe people!" }
+      { name: "App is offline", time: "00:00", text: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။" }
     ];
 
     /* =====================================================
@@ -631,9 +611,9 @@
        UI RENDERING FUNCTIONS
        ===================================================== */
     function magClass(m) {
-      if (m >= 5.8) return "mag-severe";
+      if (m >= 5.5) return "mag-severe";
       if (m >= 5.0) return "mag-high";
-      if (m >= 4.2) return "mag-mid";
+      if (m >= 4.5) return "mag-mid";
       return "mag-low";
     }
 
@@ -648,7 +628,7 @@
           </div>
           <div class="mag-badge ${magClass(q.mag)}">
             ${q.mag.toFixed(1)}
-            ${q.mag >= 5.2 ? '<span class="mag-flag"></span>' : ''}
+            ${q.mag >= 5.5 ? '<span class="mag-flag"></span>' : ''}
           </div>
         </div>
       `).join("");
@@ -660,12 +640,12 @@
       document.getElementById("detail-time").textContent = q.time;
       const badge = document.getElementById("detail-badge");
       badge.className = `mag-badge detail-badge ${magClass(q.mag)}`;
-      badge.innerHTML = `${q.mag.toFixed(1)}${q.mag >= 5.2 ? '<span class="mag-flag"></span>' : ''}`;
+      badge.innerHTML = `${q.mag.toFixed(1)}${q.mag >= 5.5 ? '<span class="mag-flag"></span>' : ''}`;
       document.getElementById("detail-meta").innerHTML = `
-        <li>Depth: ${q.depth}</li>
-        <li>Population: ${q.pop}</li>
-        <li>Agency: ${q.agency}</li>
-        <li>Cities affected: ${q.cities}</li>
+        <li>📐 Depth: ${q.depth}</li>
+        <li>👥 Population: ${q.pop}</li>
+        <li>🏛 Agency: ${q.agency}</li>
+        <li>🏙 Cities affected: ${q.cities}</li>
       `;
       switchScreen("detail");
     }
