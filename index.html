@@ -541,29 +541,29 @@
   </div>
 
   <script>
-    const API_BASE = "https://script.google.com/macros/s/AKfycby05pIIl-uUHtHJkOTxLIsbCqJ5Z7pO1VIyzYDYYnw-BBmpP-OpYUSCq9BB0Yxj8EnoiQ/exec";
+    const API_BASE = "https://script.google.com/macros/s/AKfycbzyVGY6Scf1Xl2j7FKxqna26UO8hGPNQd4WIi2WqK8Yi7d4Ru9PPrtJvC49-LuJ1zeOhA/exec";
 
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
     const QUAKES = [
       {
-        place: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။",
+        place: "Loading...",
         mag: 0.0,
         depth: "0km",
         pop: "0.0m",
         reports: 0,
         time: "00/00/0000 00:00:00",
-        agency: "Offline",
+        agency: "Loading...",
         cities: "—"
       }
     ];
 
     const COMMENTS = [
       {
-        name: "App is offline",
+        name: "Loading...",
         time: "00:00",
-        text: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။"
+        text: "Loading..."
       }
     ];
 
