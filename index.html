@@ -52,7 +52,7 @@
       background: var(--bg);
       color: var(--text);
       font-size: calc(15px * var(--font-scale));
-      line-height: 1.5; /* Extra room for Myanmar script ascenders/descenders */
+      line-height: 1.5;
     }
 
     .app {
@@ -105,13 +105,25 @@
       stroke-width: 1.8;
     }
 
-    /* Only the currently active screen is shown */
     .screen { display: none; }
     .screen.active { display: block; }
 
     h1, h2, h3 { margin: 0 0 10px; }
     h1 { font-size: calc(24px * var(--font-scale)); font-weight: 500; }
     h2 { font-size: calc(20px * var(--font-scale)); font-weight: 500; }
+
+    .status-banner {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--danger);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: calc(12.5px * var(--font-scale));
+      color: var(--muted);
+      word-break: break-word;
+    }
 
     /* =====================================================
        4. EARTHQUAKES FEED & MAGNITUDE BADGES
@@ -150,7 +162,6 @@
       overflow: hidden;
     }
 
-    /* Corner warning triangle for stronger quakes (>= 5.5) */
     .mag-flag {
       position: absolute;
       top: 0;
@@ -229,13 +240,6 @@
       cursor: pointer;
     }
 
-    .comment-composer {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
     .avatar {
       width: 44px;
       height: 44px;
@@ -243,7 +247,7 @@
       flex: 0 0 44px;
       background: linear-gradient(135deg, #f97316, #a855f7);
     }
-    
+
     .comment-card {
       display: flex;
       gap: 10px;
@@ -347,11 +351,20 @@
       margin-bottom: 6px;
       font-size: calc(13px * var(--font-scale));
     }
+
+    .field-input {
+      width: 100%;
+      border: 0;
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: var(--card);
+      color: var(--text);
+      font: inherit;
+    }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- TOP NAVIGATION BAR -->
     <nav class="nav-bar" aria-label="Main navigation">
       <button class="nav-btn active" data-screen="earthquakes" onclick="switchScreen('earthquakes')">
         <svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zm0 6v5m0 4h.01"/></svg>
@@ -374,6 +387,7 @@
     <!-- SCREEN 1: Latest Earthquakes -->
     <section id="screen-earthquakes" class="screen active">
       <h1 data-i18n="latest_eq">Latest earthquakes</h1>
+      <div id="quake-status" class="status-banner"></div>
       <div id="quake-list"></div>
     </section>
 
@@ -391,15 +405,13 @@
       <ul class="detail-list" id="detail-meta"></ul>
     </section>
 
-    <!-- SCREEN 3: Global Reports (Discord-style feed) -->
+    <!-- SCREEN 3: Global Reports (no composer or bottom consent box) -->
     <section id="screen-reports" class="screen">
-      <!-- Opens Screen 6 (structured earthquake report form) -->
       <button type="button" class="report-cta-btn" onclick="switchScreen('report-form')" data-i18n="btn_open_report">
         + Report an earthquake
       </button>
+      <div id="reports-status" class="status-banner"></div>
       <div id="comments-list"></div>
-        </label>
-      </div>
     </section>
 
     <!-- SCREEN 4: Safety Guide -->
@@ -429,7 +441,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 5: Menu (Settings) -->
+    <!-- SCREEN 5: Menu -->
     <section id="screen-menu" class="screen">
       <h2 data-i18n="menu_access">Accessibility</h2>
       <p class="quake-meta" data-i18n="menu_font">Font and element size</p>
@@ -452,7 +464,7 @@
       </div>
     </section>
 
-    <!-- SCREEN 6: Structured Earthquake Report Form (inside .app!) -->
+    <!-- SCREEN 6: Structured Earthquake Report Form -->
     <section id="screen-report-form" class="screen">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px;">
         <button class="back-btn" type="button" onclick="switchScreen('reports')" aria-label="Back">←</button>
@@ -461,7 +473,6 @@
       <div class="quake-meta" style="margin-bottom:14px;" data-i18n="report_required_note">*Indicates a required field</div>
 
       <form id="quake-report-form" onsubmit="submitEarthquakeReport(event)">
-        <!-- Free-text note box with 256-char live counter -->
         <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;">
           <div class="avatar"></div>
           <div style="flex:1;background:var(--card);border-radius:18px;padding:12px 14px;">
@@ -476,11 +487,10 @@
           </div>
         </div>
 
-        <!-- Region selector -->
         <label class="field-label" for="report-region">
           <span data-i18n="report_region_label">Your region</span> <span style="color:var(--danger);">*</span>
         </label>
-        <select id="report-region" required class="comment-input" style="width:100%;margin-bottom:14px;">
+        <select id="report-region" required class="field-input" style="margin-bottom:14px;">
           <option value="" data-i18n="report_region_opt">Please select your region...</option>
           <option value="Yangon">Yangon</option>
           <option value="Mandalay">Mandalay</option>
@@ -498,11 +508,10 @@
           <option value="Rakhine">Rakhine</option>
         </select>
 
-        <!-- Felt intensity selector -->
         <label class="field-label" for="report-intensity">
           <span data-i18n="report_intensity_label">Intensity you felt</span> <span style="color:var(--danger);">*</span>
         </label>
-        <select id="report-intensity" required class="comment-input" style="width:100%;margin-bottom:14px;">
+        <select id="report-intensity" required class="field-input" style="margin-bottom:14px;">
           <option value="" data-i18n="report_intensity_opt">Please select intensity...</option>
           <option value="Level 1" data-i18n="int_weak">Weak</option>
           <option value="Level 2" data-i18n="int_mod">Light to Moderate</option>
@@ -510,9 +519,8 @@
           <option value="Level 4" data-i18n="int_destructive">Destructive</option>
         </select>
 
-        <!-- Optional building height selector -->
         <label class="field-label" for="report-height" data-i18n="report_height_label">Your building height</label>
-        <select id="report-height" class="comment-input" style="width:100%;margin-bottom:14px;">
+        <select id="report-height" class="field-input" style="margin-bottom:14px;">
           <option value="" data-i18n="report_height_opt">Please select... (Leave blank if outside)</option>
           <option value="Outside" data-i18n="h_outside">Outside / Ground</option>
           <option value="1-3 Floors" data-i18n="h_1_3">1–3 stories</option>
@@ -520,7 +528,6 @@
           <option value="9+ Floors" data-i18n="h_9_plus">9+ stories</option>
         </select>
 
-        <!-- Mandatory consent checkbox -->
         <div class="consent-box" style="margin-bottom:16px;">
           <label style="display:flex;gap:8px;align-items:flex-start;">
             <input id="report-consent" type="checkbox" required />
@@ -531,41 +538,41 @@
         <button type="submit" class="seg-btn active" style="width:100%;padding:15px;font-size:17px;" data-i18n="btn_send">Send</button>
       </form>
     </section>
-  </div> <!-- End .app -->
+  </div>
 
   <script>
-    /* =====================================================
-       CONFIGURATION
-       Replace with your live Apps Script /exec or Cloudflare Worker URL
-       ===================================================== */
-    const API_BASE = "https://script.google.com/macros/s/AKfycbzAkVIbbjxz8ng1YOWfDu2oqwuralIARFaecVdphcxWcZSC0oqiFW-3MDMI95upMCqsMQ/exec";
+    const API_BASE = "https://script.google.com/macros/s/AKfycbyRXHgXsZ7h-wV9kwi7ALLUIftgv5SRpYZAdrVBOyNnwbdnjihGzZ3WbMU-HnXga7LSsg/exec";
 
-    // Initialize Telegram Mini App if opened inside Telegram
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    /* =====================================================
-       FALLBACK DATA (used until live backend responds)
-       ===================================================== */
     const QUAKES = [
-      { place: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။", mag: 0.0, depth: "0km", pop: "0.0m", time: "00/00/0000 00:00:00", agency: "Offline"}
-      ];
-
-    const COMMENTS = [
-      { name: "App is offline", time: "00:00", text: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။" }
+      {
+        place: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။",
+        mag: 0.0,
+        depth: "0km",
+        pop: "0.0m",
+        reports: 0,
+        time: "00/00/0000 00:00:00",
+        agency: "Offline",
+        cities: "—"
+      }
     ];
 
-    /* =====================================================
-       BILINGUAL DICTIONARY (English / မြန်မာစာ)
-       ===================================================== */
+    const COMMENTS = [
+      {
+        name: "App is offline",
+        time: "00:00",
+        text: "The app is offline. We are sorry. \n Application Offline ဖြစ်နေသည်။ တောင်းပန်ပါသည်။"
+      }
+    ];
+
     const I18N = {
       en: {
         tab_eq: "Earthquakes", tab_reports: "Reports", tab_safety: "Safety", tab_menu: "Menu",
         latest_eq: "Latest earthquakes",
         map_placeholder: "Map preview placeholder (connect tile/API later)",
         btn_open_report: "+ Report an earthquake",
-        comment_placeholder: "Add a comment...",
-        consent: "I agree to the Terms of Service (including Telegram's Terms) and Privacy Policy, and consent to using my rough location, report/comment content, and Telegram profile info as described.",
         safety_kit_tab: "Your safety", safety_phones_tab: "✱ Emergency phones",
         kit_intro: "An earthquake-ready kit should cover at least 3 days (72 hours) of water, non-perishable food, light, medical supplies, and grab-and-go essentials for everyone in your household.",
         kit_heading: "Core Home Kit Checklist",
@@ -587,8 +594,6 @@
         latest_eq: "နောက်ဆုံးရ ငလျင်သတင်းများ",
         map_placeholder: "မြေပုံအစမ်းကြည့်ရှုရန် နေရာ (နောက်ပိုင်းတွင် API ချိတ်ဆက်မည်)",
         btn_open_report: "+ ငလျင်သတင်းပို့မည်",
-        comment_placeholder: "မှတ်ချက်ရေးရန်...",
-        consent: "Telegram စည်းကမ်းချက်များအပါအဝင် ဝန်ဆောင်မှုစည်းမျဉ်းနှင့် ကိုယ်ရေးအချက်အလက်မူဝါဒကို သဘောတူပြီး ခန့်မှန်းတည်နေရာ၊ သတင်းပို့ချက်/မှတ်ချက်နှင့် Telegram ပရိုဖိုင်အချက်အလက် အသုံးပြုမှုကို ခွင့်ပြုပါသည်။",
         safety_kit_tab: "သင့်ဘေးကင်းရေး", safety_phones_tab: "✱ အရေးပေါ်ဖုန်းများ",
         kit_intro: "ငလျင်ဘေးအတွက် အရေးပေါ်အိတ်တွင် အိမ်သားတိုင်းအတွက် အနည်းဆုံး ၃ ရက် (၇၂ နာရီ) စာ သောက်ရေ၊ အစားအစာ၊ မီးအလင်းရောင်၊ ဆေးဝါးနှင့် အရေးကြီးပစ္စည်းများ ပါဝင်သင့်သည်။",
         kit_heading: "အိမ်သုံး အရေးပေါ်အိတ် စာရင်း",
@@ -607,9 +612,18 @@
       }
     };
 
-    /* =====================================================
-       UI RENDERING FUNCTIONS
-       ===================================================== */
+    function setStatus(id, message) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (!message) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.style.display = "block";
+      el.textContent = message;
+    }
+
     function magClass(m) {
       if (m >= 5.5) return "mag-severe";
       if (m >= 5.0) return "mag-high";
@@ -623,12 +637,12 @@
         <div class="quake-row" onclick="openDetail(${i})">
           <div>
             <div><strong>${q.place}</strong></div>
-            <div class="quake-meta">${q.depth}, Population: ${q.pop}, Reports:${q.reports}</div>
-            <div class="quake-time">${q.time}</div>
+            <div class="quake-meta">${q.depth ?? "—"}, Population: ${q.pop ?? "—"}, Reports: ${q.reports ?? 0}</div>
+            <div class="quake-time">${q.time ?? ""}</div>
           </div>
-          <div class="mag-badge ${magClass(q.mag)}">
-            ${q.mag.toFixed(1)}
-            ${q.mag >= 5.5 ? '<span class="mag-flag"></span>' : ''}
+          <div class="mag-badge ${magClass(Number(q.mag) || 0)}">
+            ${(Number(q.mag) || 0).toFixed(1)}
+            ${(Number(q.mag) || 0) >= 5.5 ? '<span class="mag-flag"></span>' : ''}
           </div>
         </div>
       `).join("");
@@ -636,16 +650,17 @@
 
     function openDetail(i) {
       const q = QUAKES[i];
+      const mag = Number(q.mag) || 0;
       document.getElementById("detail-place").textContent = q.place;
-      document.getElementById("detail-time").textContent = q.time;
+      document.getElementById("detail-time").textContent = q.time || "";
       const badge = document.getElementById("detail-badge");
-      badge.className = `mag-badge detail-badge ${magClass(q.mag)}`;
-      badge.innerHTML = `${q.mag.toFixed(1)}${q.mag >= 5.5 ? '<span class="mag-flag"></span>' : ''}`;
+      badge.className = `mag-badge detail-badge ${magClass(mag)}`;
+      badge.innerHTML = `${mag.toFixed(1)}${mag >= 5.5 ? '<span class="mag-flag"></span>' : ''}`;
       document.getElementById("detail-meta").innerHTML = `
-        <li>📐 Depth: ${q.depth}</li>
-        <li>👥 Population: ${q.pop}</li>
-        <li>🏛 Agency: ${q.agency}</li>
-        <li>🏙 Cities affected: ${q.cities}</li>
+        <li>📐 Depth: ${q.depth || "—"}</li>
+        <li>👥 Population: ${q.pop || "—"}</li>
+        <li>🏛 Agency: ${q.agency || "—"}</li>
+        <li>🏙 Cities affected: ${q.cities || "—"}</li>
       `;
       switchScreen("detail");
     }
@@ -663,9 +678,6 @@
       `).join("");
     }
 
-    /* =====================================================
-       NAVIGATION & SETTINGS
-       ===================================================== */
     function switchScreen(name) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(`screen-${name}`).classList.add("active");
@@ -692,83 +704,49 @@
     function setLang(lang) {
       const dict = I18N[lang] || I18N.en;
       document.documentElement.lang = lang;
-      // Update text content for all [data-i18n] elements
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.dataset.i18n;
         if (dict[key]) el.textContent = dict[key];
       });
-      // Update input placeholders
-      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
-        const key = el.dataset.i18nPlaceholder;
-        if (dict[key]) el.placeholder = dict[key];
-      });
       document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
     }
 
-    /* =====================================================
-       LIVE BACKEND HELPERS (Feed, Comments, Reports)
-       ===================================================== */
     async function loadLiveData() {
-      if (API_BASE.includes("YOUR_RELAY_URL")) return; // Skip until configured
+      if (API_BASE.includes("YOUR_RELAY_URL")) return;
       try {
         const [qRes, cRes] = await Promise.all([
           fetch(`${API_BASE}?action=feed`),
           fetch(`${API_BASE}?action=comments`)
         ]);
+        if (!qRes.ok || !cRes.ok) {
+          throw new Error(`HTTP ${qRes.status} / ${cRes.status}`);
+        }
         const qData = await qRes.json();
         const cData = await cRes.json();
+
         if (Array.isArray(qData.items) && qData.items.length) {
           QUAKES.length = 0;
           QUAKES.push(...qData.items);
           renderQuakes();
+          setStatus("quake-status", "");
+        } else {
+          setStatus("quake-status", `Relay returned empty feed (${qData.error || "no items"}).`);
         }
-        if (Array.isArray(cData.comments)) {
+
+        if (Array.isArray(cData.comments) && cData.comments.length) {
           COMMENTS.length = 0;
           COMMENTS.push(...cData.comments);
           renderComments();
+          setStatus("reports-status", "");
+        } else {
+          setStatus("reports-status", cData.error ? `Comments error: ${cData.error}` : "");
         }
       } catch (err) {
-        console.warn("Live fetch failed, keeping fallback list:", err);
+        const msg = `Live sync failed: ${err.message || err}`;
+        setStatus("quake-status", msg);
+        setStatus("reports-status", msg);
+        console.warn(msg);
       }
-    }
-
-    async function postComment(e) {
-      e.preventDefault();
-      if (!document.getElementById("consent-check").checked) {
-        alert("Please acknowledge the Terms & Privacy Policy first.");
-        return;
-      }
-      const input = document.getElementById("comment-input");
-      const text = input.value.trim();
-      if (!text) return;
-
-      // Fallback local preview if API_BASE isn't set yet
-      if (API_BASE.includes("YOUR_RELAY_URL")) {
-        const user = tg?.initDataUnsafe?.user;
-        const name = user ? [user.first_name, user.last_name].filter(Boolean).join(" ") : "Telegram User";
-        COMMENTS.unshift({ name, time: new Date().toTimeString().slice(0, 5), text });
-        input.value = "";
-        renderComments();
-        return;
-      }
-
-      const res = await fetch(`${API_BASE}?action=comment`, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids CORS preflight on Apps Script
-        body: JSON.stringify({
-          text,
-          consent: true,
-          initData: tg?.initData || "",
-          user: tg?.initDataUnsafe?.user || null
-        })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        alert(data.error || "Could not post comment.");
-        return;
-      }
-      input.value = "";
-      await loadLiveData();
     }
 
     async function submitEarthquakeReport(e) {
@@ -785,15 +763,6 @@
       };
 
       if (!payload.comment || !payload.region || !payload.intensity || !payload.consent) return;
-
-      // Local preview alert if API_BASE isn't configured yet
-      if (API_BASE.includes("YOUR_RELAY_URL")) {
-        alert("Preview mode: report captured! Connect API_BASE to send it live.");
-        e.target.reset();
-        document.getElementById("report-char-count").textContent = "256";
-        switchScreen("reports");
-        return;
-      }
 
       const res = await fetch(API_BASE, {
         method: "POST",
@@ -812,14 +781,9 @@
       await loadLiveData();
     }
 
-    /* =====================================================
-       STARTUP
-       ===================================================== */
     renderQuakes();
     renderComments();
     loadLiveData();
   </script>
 </body>
 </html>
-
-
