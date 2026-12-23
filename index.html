@@ -673,19 +673,32 @@
       switchScreen("detail");
     }
 
-    function renderComments() {
-      const el = document.getElementById("comments-list");
-      el.innerHTML = COMMENTS.map(c => `
-        <div class="comment-card">
-          <div class="avatar"></div>
-          <div class="comment-bubble">
-            <div class="comment-top"><span>${c.name}</span><span class="comment-time">${c.time}</span></div>
-            <div>${c.text}</div>
-          </div>
-        </div>
-      `).join("");
-    }
+  function renderComments() {
+  const el = document.getElementById("comments-list");
+  el.innerHTML = COMMENTS.map(c => `
+    <div class="comment-card">
+      <div class="avatar"></div>
+      <div class="comment-bubble">
+        <div class="comment-top"><span>${escapeHtml(c.name)}</span><span class="comment-time">${formatCommentTime(c.time)}</span></div>
+        <div>${escapeHtml(c.text)}</div>
+      </div>
+    </div>
+  `).join("");
+}
+    
+    function formatCommentTime(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return value ?? "";
 
+  const pad = (n) => String(n).padStart(2, "0");
+  const day = pad(date.getDate());
+  const month = pad(date.getMonth() + 1);
+  const year = date.getFullYear();
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+
+  return `${day}/${month}/${year} ${hours}:${minutes}`;
+    }
     function switchScreen(name) {
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(`screen-${name}`).classList.add("active");
@@ -756,7 +769,7 @@
         console.warn(msg);
       }
     }
-
+    
     async function submitEarthquakeReport(e) {
       e.preventDefault();
       const payload = {
