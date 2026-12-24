@@ -675,7 +675,7 @@
 
   function renderComments() {
   const el = document.getElementById("comments-list");
-  el.innerHTML = COMMENTS.map(c => `
+  if el.innerHTML = COMMENTS.map(c => `
     <div class="comment-card">
       <div class="avatar"></div>
       <div class="comment-bubble">
