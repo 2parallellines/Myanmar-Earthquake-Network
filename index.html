@@ -673,13 +673,14 @@
       switchScreen("detail");
     }
 
-  function renderComments() {
+function renderComments() {
   const el = document.getElementById("comments-list");
-  if el.innerHTML = COMMENTS.map(c => `
+  if (!el) return;
+  el.innerHTML = (COMMENTS || []).map(c => `
     <div class="comment-card">
       <div class="avatar"></div>
       <div class="comment-bubble">
-        <div class="comment-top"><span>${escapeHtml(c.name)}</span><span class="comment-time">${formatCommentTime(c.time)}</span></div>
+        <div class="comment-top"><span>${escapeHtml(c.name)}</span><span class="comment-time">${escapeHtml(formatCommentTime(c.time))}</span></div>
         <div>${escapeHtml(c.text)}</div>
       </div>
     </div>
