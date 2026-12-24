@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Myanmar Earthquake Report</title>
+  <!-- Inline empty SVG/data favicon prevents GitHub Pages 404 console noise -->
   <link rel="icon" href="data:," />
-  <!-- Telegram Mini App SDK (provides user info & WebView controls) -->
+  <!-- Telegram Mini App SDK (provides initData, user info & WebView controls) -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     /* =====================================================
@@ -226,7 +227,7 @@
     }
 
     /* =====================================================
-       6. GLOBAL REPORTS (DISCORD-STYLE FEED)
+       6. GLOBAL REPORTS (DISCORD-STYLE FEED & USER CARD)
        ===================================================== */
     .report-cta-btn {
       width: 100%;
@@ -241,12 +242,45 @@
       cursor: pointer;
     }
 
+    /* Gradient circle acts as the default avatar whenever photo_url is missing or fails */
     .avatar {
       width: 44px;
       height: 44px;
       border-radius: 50%;
       flex: 0 0 44px;
       background: linear-gradient(135deg, #f97316, #a855f7);
+      overflow: hidden;
+    }
+
+    /* Profile banner shown at the top of the report form */
+    .report-user-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .report-user-name {
+      font-weight: 700;
+      font-size: calc(14.5px * var(--font-scale));
+      line-height: 1.25;
+    }
+
+    .report-user-sub {
+      font-size: calc(12px * var(--font-scale));
+      color: var(--muted);
     }
 
     .comment-card {
@@ -406,7 +440,7 @@
       <ul class="detail-list" id="detail-meta"></ul>
     </section>
 
-    <!-- SCREEN 3: Global Reports (no composer or bottom consent box) -->
+    <!-- SCREEN 3: Global Reports (feed + CTA to open the structured report form) -->
     <section id="screen-reports" class="screen">
       <button type="button" class="report-cta-btn" onclick="switchScreen('report-form')" data-i18n="btn_open_report">
         + Report an earthquake
@@ -474,6 +508,15 @@
       <div class="quake-meta" style="margin-bottom:14px;" data-i18n="report_required_note">*Indicates a required field</div>
 
       <form id="quake-report-form" onsubmit="submitEarthquakeReport(event)">
+        <!-- Reporter identity banner populated from Telegram WebApp user metadata -->
+        <div class="report-user-row">
+          <div id="report-avatar" class="avatar"></div>
+          <div>
+            <div id="report-user-name" class="report-user-name">Telegram User</div>
+            <div id="report-user-meta" class="report-user-sub">Browser preview · anonymous</div>
+          </div>
+        </div>
+
         <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;">
           <div class="avatar"></div>
           <div style="flex:1;background:var(--card);border-radius:18px;padding:12px 14px;">
@@ -542,11 +585,14 @@
   </div>
 
   <script>
+    // Google Apps Script relay endpoint for TMD feed reads, comment reads, and report POSTs
     const API_BASE = "https://script.google.com/macros/s/AKfycbyAYFuRC-fUFWePRLc6THuxbzNvQ7yQBRNPtTsWE_yOix3nXtWPiZaV7TZHpdQ8s42WHA/exec";
 
+    // Initialize Telegram Mini App viewport as soon as the WebView SDK is available
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
+    // Initial placeholder records replaced once loadLiveData() finishes
     const QUAKES = [
       {
         place: "Loading...",
@@ -568,6 +614,7 @@
       }
     ];
 
+    // Bilingual UI dictionary (English / Myanmar)
     const I18N = {
       en: {
         tab_eq: "Earthquakes", tab_reports: "Reports", tab_safety: "Safety", tab_menu: "Menu",
@@ -632,6 +679,7 @@
       return "mag-low";
     }
 
+    // Escapes untrusted strings before injecting into template literals
     function escapeHtml(value) {
       return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -639,6 +687,47 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function getTelegramUser() {
+      return tg?.initDataUnsafe?.user || null;
+    }
+
+    // Renders the current Telegram user's name, metadata, and avatar (falling back to gradient CSS)
+    function renderReportUser() {
+      const user = getTelegramUser();
+      const avatarEl = document.getElementById("report-avatar");
+      const nameEl = document.getElementById("report-user-name");
+      const metaEl = document.getElementById("report-user-meta");
+      if (!avatarEl || !nameEl || !metaEl) return;
+
+      if (!user) {
+        avatarEl.replaceChildren();
+        nameEl.textContent = "Telegram User";
+        metaEl.textContent = "Browser preview · anonymous";
+        return;
+      }
+
+      const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim() || "Telegram User";
+      const subParts = [];
+      if (user.username) subParts.push(`@${user.username}`);
+      if (user.id) subParts.push(`ID ${user.id}`);
+      if (user.language_code) subParts.push(user.language_code.toUpperCase());
+
+      nameEl.textContent = fullName;
+      metaEl.textContent = subParts.join(" · ") || "Telegram account";
+
+      if (user.photo_url) {
+        const img = document.createElement("img");
+        img.src = user.photo_url;
+        img.alt = fullName;
+        img.className = "avatar-img";
+        // Clear broken image nodes so the gradient .avatar background shows cleanly
+        img.onerror = () => { avatarEl.replaceChildren(); };
+        avatarEl.replaceChildren(img);
+      } else {
+        avatarEl.replaceChildren();
+      }
     }
 
     function renderQuakes() {
@@ -716,6 +805,7 @@
       document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
       document.getElementById(`screen-${name}`).classList.add("active");
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.screen === name));
+      if (name === "report-form") renderReportUser();
     }
 
     function switchSafety(mode) {
@@ -745,6 +835,7 @@
       document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
     }
 
+    // Fetches both the TMD earthquake feed and community comments in parallel
     async function loadLiveData() {
       if (API_BASE.includes("YOUR_RELAY_URL")) return;
       try {
@@ -783,6 +874,7 @@
       }
     }
 
+    // Posts a DYFI report using text/plain to avoid Apps Script CORS preflight issues
     async function submitEarthquakeReport(e) {
       e.preventDefault();
       const form = e.target;
@@ -796,7 +888,7 @@
         buildingHeight: document.getElementById("report-height").value || "Outside",
         consent: document.getElementById("report-consent").checked,
         initData: tg?.initData || "",
-        user: tg?.initDataUnsafe?.user || null
+        user: getTelegramUser()
       };
 
       if (!payload.comment || !payload.region || !payload.intensity || !payload.consent) return;
@@ -828,8 +920,10 @@
       }
     }
 
+    // Initial render + live sync
     renderQuakes();
     renderComments();
+    renderReportUser();
     loadLiveData();
   </script>
 </body>
